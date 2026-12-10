@@ -1,35 +1,47 @@
 # Herdr Claude usage
 
-Two mods for the Herdr desktop app that show your Claude Code limits and context use.
+Two Herdr mods that show how much of your Claude plan you have used, and what is filling each agent's context window.
 
-| Mod | What it is |
-| --- | --- |
-| `claude-usage` | Popup with the account's 5-hour and weekly limits, a pace marker, a daily chart, and what each Claude agent's context holds. |
-| `claude-quick` | Slim sidebar panel with the two limit meters and the focused agent's context. Click opens `claude-usage`. |
+- `claude-usage` is a popup. It shows the 5-hour and weekly limits with when they reset, whether you are ahead of or behind pace, a bar chart of each day this week, and a breakdown of each Claude agent's context: system prompt, tools, CLAUDE.md, your messages, tool results and so on.
+- `claude-quick` is a small sidebar panel with the two limit bars. Click it to open the popup.
 
-Each folder has a `RECIPE.md`, the brief to rebuild the mod from scratch. For a roadmap and review-gate panel, see [herdr-project-map](https://github.com/Bjorn-Pettersson/herdr-project-map).
+Each mod folder has a `RECIPE.md` that describes it in enough detail to rebuild it.
+
+## What you need
+
+- The Herdr desktop app, 0.1.20 or later.
+- Claude Code on a Pro or Max plan. With an API key there are no plan limits to show, so only the context breakdown works.
+- `jq` and `python3`.
+
+Tested on Linux.
 
 ## Install
 
-Copy the folders you want into `~/.config/herdr-app/mods/`. Herdr never overwrites an existing mod, so rename on a clash.
-
-1. They read files that Claude Code's statusline command writes. Needs `jq` and `python3`.
-2. Add to `~/.claude/settings.json`, with the path where you copied the mod:
+1. Copy both folders into Herdr's mods folder:
+   ```
+   cp -r mods/claude-usage mods/claude-quick ~/.config/herdr-app/mods/
+   ```
+   If you already have a mod with either name, rename the new folder.
+2. Point Claude Code's status line at the script. In `~/.claude/settings.json`:
    ```json
    "statusLine": { "type": "command", "command": "~/.config/herdr-app/mods/claude-usage/statusline-usage.sh" }
    ```
-   If you already have a statusline command, add the first block of `statusline-usage.sh` (the part that writes `~/.claude/state/herdr-usage/<terminal>.json`) to it.
-3. `claude-usage` opens from the command palette ("Claude usage"). For `claude-quick`, add a block to a layout:
+   If you already use a status line script, copy the `HC_TERMINAL_ID` block from the top of `statusline-usage.sh` into yours instead. That block is the part the mods need.
+3. Open the popup from Herdr's command palette by typing "Claude usage".
+4. To get the sidebar panel, add a block to your layout file:
    ```json
    { "id": "claude-limits", "type": "block", "content": { "mod": "claude-quick" }, "size": { "px": 150 } }
    ```
-4. Limits appear after the first Claude reply in a terminal that Herdr started.
 
-The daily chart reads `~/.claude/state/herdr-usage-log.csv`, which the statusline script appends to every 10 minutes. Set `USAGE_LOG` to move it.
+The numbers appear after a Claude agent started from Herdr sends its next reply. Agents started outside Herdr don't show up.
 
-## What the mods touch
+## What they read and run
 
-- Both read `~/.claude/state/` and run `python3 ctx.py` on your transcripts. No network.
+The status line script writes one small JSON file per Herdr terminal to `~/.claude/state/herdr-usage/`. It also adds a line to `~/.claude/state/herdr-usage-log.csv` every 10 minutes, which feeds the daily chart. Set `USAGE_LOG` to put that file somewhere else.
+
+The popup runs `ctx.py` on the agent's transcript to split the context into parts. The total is exact. The split is an estimate.
+
+Neither mod uses the network.
 
 ## Licence
 
