@@ -38,7 +38,12 @@ It follows the repo of the focused terminal. Props:
 - `folder`: pin one repo.
 - `reposDir`: folder whose git repos the picker lists. Default `~/code`.
 
-Conventions it reads are in `mods/project-map/RECIPE.md`.
+The panel needs your Claude agent to follow the same conventions: stop at review gates, build `review/<issue>/`, and act on the verdict the panel types into its prompt. Install the agent files too:
+
+1. Append `mods/project-map/agent/CLAUDE-snippet.md` to the `CLAUDE.md` of each repo (or to `~/.claude/CLAUDE.md`).
+2. Copy `mods/project-map/agent/skills/review-artifacts/` to `~/.claude/skills/` (or `.claude/skills/` in the repo).
+
+`claude-usage` and `claude-quick` need no agent files.
 
 ## What the mods touch
 

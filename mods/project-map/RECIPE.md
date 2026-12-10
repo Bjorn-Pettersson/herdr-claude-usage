@@ -28,6 +28,10 @@ A panel with tabs at the top: Roadmap, Reviews, one tab per diagram, Decisions.
 - `issue-usage.py <repo>` reads `~/.claude/projects/*` transcripts and prints tokens, list-price cost and calls per issue. A call counts toward the issue in the branch name (`<issue>-<slug>`). Run with `python3 -I`, cached in `~/.claude/state/issue-usage/`.
 - Herdr API: `spaces()`, `panes()`, `focused()`, `agents()`, `exec`, `hc`, `notify`, `localStorage` for the tab and pins.
 
+## Agent files
+
+The panel only works when the Claude agent follows the same conventions, and it has to know what to do when a verdict arrives. `agent/CLAUDE-snippet.md` holds those rules (issues, branch names, review gates, what each verdict means, diagram and ADR format). `agent/skills/review-artifacts/SKILL.md` is the skill that builds `review/<issue>/`. A build from this recipe must write both.
+
 ## Conventions it reads
 
 - Label `review-gate` marks an issue that ends in something to look at. Its body has `**Review artifact:** <what you will see>`.
@@ -40,6 +44,7 @@ A panel with tabs at the top: Roadmap, Reviews, one tab per diagram, Decisions.
 ## Watch out
 
 - Needs `gh` logged in and `git`. It does not work without a GitHub remote.
+- Without the agent files the buttons still label the issue, but the agent will not know to stop at a gate or what the typed verdict means.
 - The text sent to the agent says "regenerate review/N/" and assumes an agent waits at the gate. Without an agent the verdict is only recorded on the issue.
 - Per issue usage only counts sessions whose branch is named `<issue>-<slug>`. The rest shows as "other".
 - Cost uses a price table at the top of `issue-usage.py`. Models not listed count as unpriced.
@@ -50,4 +55,5 @@ A panel with tabs at the top: Roadmap, Reviews, one tab per diagram, Decisions.
 - `herdr-app check project-map` passes.
 - In a repo with milestones and issues the Roadmap lists them in order, with `Blocked by` edges.
 - A `review-gate` issue with `review/<n>/NOTES.md` shows in Reviews, and Approve labels the issue and comments.
+- `agent/CLAUDE-snippet.md` and the skill describe every convention listed above.
 - A `.mmd` file under `docs/diagrams/` gets its own tab.
