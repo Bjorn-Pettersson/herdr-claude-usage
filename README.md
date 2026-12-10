@@ -45,6 +45,8 @@ The panel needs your Claude agent to follow the same conventions: stop at review
 
 `claude-usage` and `claude-quick` need no agent files.
 
+For the full process behind these conventions (one fresh Claude session per issue with `/codeclr`, and a loop that runs them), see [claude-codeclr](https://github.com/Bjorn-Pettersson/claude-codeclr).
+
 ## What the mods touch
 
 - `claude-usage` and `claude-quick` read `~/.claude/state/` and run `python3 ctx.py` on your transcripts. No network.
