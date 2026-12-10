@@ -1,0 +1,18 @@
+{
+  "place": "none",
+  "title": "Claude usage",
+  "palette": [
+    {
+      "title": "Claude usage",
+      "command": "mod.open",
+      "args": {
+        "name": "claude-usage"
+      },
+      "words": "tokens context limits weekly"
+    }
+  ],
+  "overlay": {
+    "width": 340,
+    "height": 600
+  }
+}
