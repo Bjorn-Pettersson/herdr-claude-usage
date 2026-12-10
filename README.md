@@ -7,7 +7,7 @@ Two Herdr mods that show how much of your Claude plan you have used, and what is
 - `claude-usage` is a popup. It shows the 5-hour and weekly limits with when they reset, whether you are ahead of or behind pace, a bar chart of each day this week, and a breakdown of each Claude agent's context: system prompt, tools, CLAUDE.md, your messages, tool results and so on.
 - `claude-quick` is a small sidebar panel with the two limit bars. Click it to open the popup.
 
-Each mod folder has a `RECIPE.md` that describes it in enough detail to rebuild it.
+`RECIPE.md` describes both mods in enough detail to rebuild them.
 
 ## What you need
 
