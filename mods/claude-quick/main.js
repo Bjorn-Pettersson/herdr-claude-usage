@@ -20,6 +20,22 @@ function findBlock(node) {
 }
 const now = () => Math.floor(Date.now() / 1000);
 
+// Idle sessions rewrite their reports with the limits they last saw, so the newest file can be
+// stale. Usage only grows inside a window: take the latest window, then the highest reading.
+function freshest(reports, key) {
+  let best = null;
+  for (const s of reports) {
+    const l = s?.rate_limits?.[key];
+    if (!l?.resets_at) continue;
+    if (!best || l.resets_at > best.resets_at || (l.resets_at === best.resets_at && (l.used_percentage ?? 0) > (best.used_percentage ?? 0))) best = l;
+  }
+  return best;
+}
+function limitsOf(reports) {
+  const five_hour = freshest(reports, "five_hour"), seven_day = freshest(reports, "seven_day");
+  return five_hour || seven_day ? { five_hour, seven_day } : null;
+}
+
 function until(ts) {
   const s = ts - now();
   if (s <= 0) return "reset";
@@ -30,7 +46,7 @@ function until(ts) {
 export default class ClaudeQuick extends View {
   init(_props, cx) {
     this.dir = `${home()}/.claude/state/herdr-usage`;
-    this.latest = null;  // newest statusline report (account limits)
+    this.limits = null;  // {five_hour, seven_day}: account limits, freshest reading of each
     this.byTerm = {};    // terminal -> report (context per agent)
     this.width = 268;
     if (checking()) return;
@@ -50,17 +66,15 @@ export default class ClaudeQuick extends View {
       const r = await exec("sh", ["-c", 'ls -1 "$1"/*.json 2>/dev/null', "_", this.dir]).catch(() => null);
       const files = (r?.stdout ?? "").split("\n").filter(Boolean);
       const byTerm = {};
-      let latest = null;
       for (const f of files) {
         const text = await readTextFile(f).catch(() => null);
         try {
           const s = JSON.parse(text ?? "");
           byTerm[s.herdr_terminal] = s;
-          if (s.rate_limits && (!latest || s.written_at > latest.written_at)) latest = s;
-        } catch { /* half-written or old file */ }
+        } catch { /* half-written file */ }
       }
       this.byTerm = byTerm;
-      this.latest = latest;
+      this.limits = limitsOf(Object.values(byTerm));
       cx.notify();
     });
   }
@@ -98,7 +112,7 @@ export default class ClaudeQuick extends View {
   render() {
     const t = theme();
     const narrow = this.width < 160;
-    const lim = this.latest?.rate_limits;
+    const lim = this.limits;
     const term = focused()?.terminal;
     const ctx = term && this.byTerm[term]?.context_window;
     const block = findBlock(layout());

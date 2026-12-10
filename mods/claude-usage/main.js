@@ -39,6 +39,21 @@ function clock(ts) {
   return ts - now() > 86400 ? `${DAYS[d.getDay()]} ${hm}` : hm;
 }
 
+// Idle sessions rewrite their reports with the limits they last saw, so the newest file can be
+// stale. Usage only grows inside a window: take the latest window, then the highest reading.
+function freshest(reports, key) {
+  let best = null;
+  for (const s of reports) {
+    const l = s?.rate_limits?.[key];
+    if (!l?.resets_at) continue;
+    if (!best || l.resets_at > best.resets_at || (l.resets_at === best.resets_at && (l.used_percentage ?? 0) > (best.used_percentage ?? 0))) best = l;
+  }
+  return best;
+}
+function limitsOf(reports) {
+  const five_hour = freshest(reports, "five_hour"), seven_day = freshest(reports, "seven_day");
+  return five_hour || seven_day ? { five_hour, seven_day } : null;
+}
 const isClaude = (a) => a.app === "claude-code" && !a.address.includes("/");
 
 export default class ClaudeUsage extends View {
@@ -89,13 +104,9 @@ export default class ClaudeUsage extends View {
     });
   }
 
-  // The newest report holds the account's limits (they're shared by every session).
+  // The account's limits are shared by every session: take the freshest reading of each.
   limits() {
-    let best = null;
-    for (const s of Object.values(this.status)) {
-      if (s.rate_limits && (!best || s.written_at > best.written_at)) best = s;
-    }
-    return best;
+    return limitsOf(Object.values(this.status));
   }
 
   bar(t, pct, color, tick) {
@@ -129,13 +140,13 @@ export default class ClaudeUsage extends View {
     if (!weekReset) return null;
     const start = weekReset - WEEK;
     const days = Array.from({ length: 7 }, (_, i) => ({ at: start + i * 86400, used: 0 }));
-    let prev = null;
+    // Count only rises above the highest reading so far: idle sessions log stale, lower numbers.
+    let high = 0;
     for (const r of this.history) {
-      if (r.wr !== weekReset) { prev = null; continue; }
-      const base = prev ?? 0;
+      if (r.wr !== weekReset || r.w <= high) continue;
       const i = Math.floor((r.at - start) / 86400);
-      if (i >= 0 && i < 7) days[i].used += Math.max(0, r.w - base);
-      prev = r.w;
+      if (i >= 0 && i < 7) days[i].used += r.w - high;
+      high = r.w;
     }
     const max = Math.max(5, ...days.map((d) => d.used));
     const today = Math.floor((now() - start) / 86400);
@@ -205,7 +216,7 @@ export default class ClaudeUsage extends View {
   render() {
     const t = theme();
     const list = agents().filter(isClaude).sort((x, y) => (this.status[y.address] ? 1 : 0) - (this.status[x.address] ? 1 : 0));
-    const lim = this.limits()?.rate_limits;
+    const lim = this.limits();
     const section = (title) => div().pt(6).text_size(10.5).font_semibold().text_color(t.dim).child(title.toUpperCase());
     return v_flex().id("root").size_full().overflow_y_scrollbar().bg(t.chrome).p(14).gap(12).text_size(12.5)
       .child(h_flex().justify_between().items_center()
